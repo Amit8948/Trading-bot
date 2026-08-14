@@ -1,0 +1,5 @@
+# Deprecated: growwapi + pyotp are now core dependencies in requirements.txt,
+# because all market data (candles, LTP, live feed) comes from the Groww API.
+# Kept for backward compatibility; `pip install -r requirements.txt` is enough.
+growwapi
+pyotp

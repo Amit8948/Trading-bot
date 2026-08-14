@@ -1,0 +1,26 @@
+# Python virtualenv (this is the "5k+ files" — never commit)
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Runtime data / generated artifacts
+trading.db
+*.sqlite
+*.sqlite3
+trades.csv
+
+# Secrets & local env
+.env
+*.pem
+
+# Deployment state (machine-specific infra IDs + private key live here)
+.deploy/groww-bot-key.pem
+.deploy/sg_id
+.deploy/instance_id
+.deploy/public_ip
+
+# OS / editor
+.DS_Store

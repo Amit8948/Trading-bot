@@ -1,0 +1,6 @@
+pandas>=2.0
+numpy>=1.24
+flask>=3.0
+gunicorn>=21.0
+growwapi>=1.5
+pyotp>=2.9

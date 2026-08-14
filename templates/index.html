@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Groww Intraday Bot — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* surfaces */
+    --bg:#080b11; --bg-soft:#0b0f17; --surface:#10151f; --surface-2:#0c1119;
+    --bd:#1e2632; --bd-soft:#171e28;
+    /* text */
+    --fg:#e9edf4; --mut:#8a93a6; --mut-2:#5a6376;
+    /* single accent + semantic */
+    --acc:#5b8cff; --acc-soft:#16233f; --acc-bd:#2c4170;
+    --pos:#3fb863; --pos-soft:#0f2a1b; --neg:#e5566d; --neg-soft:#2e1620;
+    --amb:#d6a23c; --amb-soft:#2c2410;
+    --shadow:0 1px 0 rgba(255,255,255,.02), 0 12px 32px -12px rgba(0,0,0,.6);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);min-height:100vh;
+       font-family:Inter,-apple-system,Segoe UI,Roboto,system-ui,sans-serif;
+       font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.1px}
+  .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-feature-settings:"tnum"}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  a{color:var(--acc);text-decoration:none}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:16px;padding:0 24px;height:60px;
+         border-bottom:1px solid var(--bd);background:rgba(8,11,17,.85);
+         backdrop-filter:saturate(140%) blur(10px);position:sticky;top:0;z-index:30}
+  .logo{font-size:15px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:10px}
+  .logo .mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:13px;color:#fff;
+        background:linear-gradient(135deg,#5b8cff,#3fb863);box-shadow:0 2px 10px -2px rgba(91,140,255,.6)}
+  .logo small{color:var(--mut);font-weight:500;font-size:12px;margin-left:2px}
+  .clock{color:var(--mut);font-size:12.5px}
+  .spacer{flex:1}
+
+  /* ---------- segmented mode switch ---------- */
+  .switch{display:inline-flex;background:var(--surface-2);border:1px solid var(--bd);border-radius:9px;padding:3px;gap:2px}
+  .switch button{border:0;cursor:pointer;border-radius:7px;background:transparent;color:var(--mut);
+        padding:7px 15px;font-weight:600;font-size:12.5px;font-family:inherit;transition:.15s;display:flex;align-items:center;gap:7px}
+  .switch button:hover{color:var(--fg)}
+  .switch button .led{width:7px;height:7px;border-radius:50%;background:var(--mut-2)}
+  .switch button.active.paper{background:var(--acc-soft);color:#cfe0ff;box-shadow:inset 0 0 0 1px var(--acc-bd)}
+  .switch button.active.paper .led{background:var(--acc)}
+  .switch button.active.live{background:var(--neg-soft);color:#ffd0d8;box-shadow:inset 0 0 0 1px #5e2230}
+  .switch button.active.live .led{background:var(--neg)}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1160px;margin:0 auto;padding:28px 24px 60px}
+  .sec{margin-top:34px}
+  .sec:first-child{margin-top:24px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 14px}
+  .sec-head h2{font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--fg);margin:0}
+  .sec-head .desc{font-size:12.5px;color:var(--mut)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+
+  /* ---------- cards ---------- */
+  .card{background:var(--surface);border:1px solid var(--bd);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .stat .label{font-size:11.5px;color:var(--mut);font-weight:600;letter-spacing:.2px;display:flex;align-items:center;gap:6px}
+  .stat .val{font-size:27px;font-weight:700;margin-top:9px;letter-spacing:-.6px}
+  .stat .sub{font-size:12px;color:var(--mut);margin-top:7px}
+  .pos{color:var(--pos)} .neg{color:var(--neg)} .neu{color:var(--fg)}
+
+  /* ---------- buttons ---------- */
+  button{font-family:inherit}
+  .btn{cursor:pointer;border:1px solid transparent;border-radius:9px;padding:10px 16px;font-weight:600;font-size:13.5px;
+       transition:.15s;display:inline-flex;align-items:center;gap:8px;letter-spacing:-.1px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-start{background:var(--pos);color:#04220f}
+  .btn-start:hover{filter:brightness(1.07)}
+  .btn-stop{background:var(--neg);color:#fff}
+  .btn-stop:hover{filter:brightness(1.05)}
+  .btn-primary{background:var(--acc);color:#06122e}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-ghost{background:var(--surface-2);color:var(--fg);border-color:var(--bd)}
+  .btn-ghost:hover{background:#141b27;border-color:#2a3442}
+  .btn-xl{padding:13px 22px;font-size:15px}
+  input,select{background:var(--surface-2);border:1px solid var(--bd);color:var(--fg);border-radius:8px;
+       padding:9px 11px;width:140px;font-size:13.5px;font-family:inherit;transition:.15s}
+  input:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+  select{cursor:pointer}
+
+  /* ---------- strategy knobs ---------- */
+  .knob-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+  .knob{display:flex;flex-direction:column;gap:7px}
+  .knob label{font-size:11.5px;color:var(--mut);font-weight:600;letter-spacing:.2px;display:flex;align-items:center;gap:6px}
+  .knob input,.knob select{width:100%}
+
+  /* ---------- guidance banner ---------- */
+  .guide{display:flex;gap:0;border-radius:var(--radius);border:1px solid var(--bd);box-shadow:var(--shadow);overflow:hidden}
+  .guide .bar{width:4px;flex:0 0 auto;background:var(--acc)}
+  .guide.live .bar{background:var(--neg)}
+  .guide .body{padding:16px 20px}
+  .guide.paper{background:linear-gradient(180deg,#0d1626,var(--surface))}
+  .guide.live{background:linear-gradient(180deg,#1f0e13,var(--surface));border-color:#4a1c27}
+  .guide h3{margin:0 0 4px;font-size:15px;font-weight:700}
+  .guide p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.55}
+  .guide .next{margin-top:10px;font-size:13.5px;font-weight:600}
+  .guide.paper .next{color:#9bbcff} .guide.live .next{color:#ff9aa6}
+
+  /* ---------- pills / status dot ---------- */
+  .pill{padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.3px;display:inline-block}
+  .pill.LONG{background:var(--pos-soft);color:#5ed882}.pill.SHORT{background:var(--neg-soft);color:#ff8a96}
+  .pill.OPEN{background:var(--amb-soft);color:var(--amb)}.pill.CLOSED{background:#172029;color:var(--mut)}
+  .pill.PAPER{background:var(--acc-soft);color:#9bbcff}.pill.LIVE{background:var(--neg-soft);color:#ff8a96}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:9px;vertical-align:middle}
+  .dot.on{background:var(--pos);box-shadow:0 0 0 3px var(--pos-soft);animation:pulse 1.8s infinite}
+  .dot.off{background:var(--mut-2)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+  /* ---------- info tooltip ---------- */
+  .info{position:relative;display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;
+        background:#1d2735;color:#8ea0bd;font-size:9px;font-weight:700;cursor:help;font-style:normal;flex:0 0 auto}
+  .info:hover{background:var(--acc);color:#fff}
+  .info:hover::after{content:attr(data-tip);position:absolute;left:50%;top:150%;transform:translateX(-50%);
+        width:230px;background:#0a0f18;border:1px solid var(--bd);color:var(--fg);padding:10px 12px;border-radius:9px;
+        font-size:12px;font-weight:400;line-height:1.45;z-index:40;box-shadow:0 12px 32px -8px rgba(0,0,0,.7);
+        text-transform:none;letter-spacing:0}
+  .info:hover::before{content:'';position:absolute;left:50%;top:128%;transform:translateX(-50%);
+        border:6px solid transparent;border-bottom-color:var(--bd);z-index:41}
+
+  /* ---------- readiness checklist ---------- */
+  .check-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--bd-soft)}
+  .check-row:last-child{border-bottom:0}
+  .check-ico{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;flex:0 0 auto;font-weight:700}
+  .check-ico.ok{background:var(--pos-soft);color:#5ed882}
+  .check-ico.no{background:#161d27;color:var(--mut-2)}
+  .check-txt{font-size:13.5px}.check-txt small{display:block;color:var(--mut);font-size:12px;margin-top:1px}
+  .verdict{margin-top:14px;padding:12px 15px;border-radius:9px;font-weight:600;font-size:13.5px;border:1px solid var(--bd)}
+  .verdict.go{background:var(--pos-soft);border-color:#1f5e37;color:#7ee2a6}
+  .verdict.wait{background:var(--amb-soft);border-color:#5c4d1c;color:#e7cf8a}
+
+  /* ---------- tables ---------- */
+  .tablecard{background:var(--surface);border:1px solid var(--bd);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--bd-soft)}
+  tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--surface-2)}
+  th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;background:var(--surface-2)}
+  td{font-variant-numeric:tabular-nums}
+  .empty{padding:30px;text-align:center;color:var(--mut);font-size:13.5px}
+
+  /* ---------- log ---------- */
+  .log{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:12px;max-height:280px;overflow:auto;padding:8px 6px}
+  .log div{padding:3px 10px;color:var(--mut);border-radius:5px;line-height:1.6}
+  .log .TRADE{color:#7ee2a6}.log .ERROR{color:#ff8a96}.log .WARN{color:#e7cf8a}.log .INFO{color:var(--mut)}
+
+  /* ---------- test result + backtest ---------- */
+  #testresult{font-size:13px;font-weight:600;margin-top:12px;min-height:1px}
+  .bt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;margin-top:6px}
+  .bt-grid .k{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .bt-grid .v{font-size:20px;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+
+  /* ---------- glossary ---------- */
+  details{background:var(--surface);border:1px solid var(--bd);border-radius:var(--radius)}
+  summary{cursor:pointer;padding:15px 18px;font-weight:600;font-size:13.5px;list-style:none;display:flex;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:'';width:0;height:0;border:5px solid transparent;border-left-color:var(--mut);
+        margin-right:11px;transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:4px 18px 18px}
+  .gloss div{font-size:13px;line-height:1.5}.gloss b{color:var(--fg);font-weight:600} .gloss span{color:var(--mut)}
+  .foot{margin:36px 0 0;color:var(--mut-2);font-size:12px;text-align:center;line-height:1.7}
+  .foot b{color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="mark">◆</span> Groww Intraday Bot <small>ORB · NSE</small></div>
+  <span class="clock num" id="clock"></span>
+  <span id="gwstatus" class="pill" style="background:#172029;color:var(--mut)">API —</span>
+  <div class="spacer"></div>
+  <div class="switch" id="switch">
+    <button class="paper" onclick="setMode('paper')"><span class="led"></span>Practice</button>
+    <button class="live"  onclick="setMode('live')"><span class="led"></span>Real Money</button>
+  </div>
+  <button class="btn btn-ghost" id="testbtn" onclick="testConn()">Test connection</button>
+</header>
+
+<div class="wrap">
+
+  <!-- GUIDANCE: what should I do right now? -->
+  <div id="guide" class="guide paper">
+    <div class="bar" id="guideIco"></div>
+    <div class="body">
+      <h3 id="guideTitle">Loading…</h3>
+      <p id="guideBody"></p>
+      <div class="next" id="guideNext"></div>
+    </div>
+  </div>
+  <div id="testresult"></div>
+
+  <!-- KEY NUMBERS -->
+  <div class="sec">
+    <div class="sec-head"><h2>Overview</h2><span class="desc">Your account at a glance</span></div>
+    <div class="grid">
+      <div class="card stat">
+        <div class="label">Engine
+          <span class="info" data-tip="The bot is an automatic engine. When RUNNING it watches the market and may buy/sell on its own. When STOPPED it does nothing.">i</span>
+        </div>
+        <div class="val"><span id="dot" class="dot off"></span><span id="estate">—</span></div>
+        <div class="sub" id="statusmsg">—</div>
+      </div>
+      <div class="card stat">
+        <div class="label">Capital
+          <span class="info" data-tip="How much money the engine is allowed to trade with. In Practice mode it is pretend money. Buying power is larger because intraday (MIS) trading lets you borrow.">i</span>
+        </div>
+        <div class="val">₹<span id="capital" class="num">—</span></div>
+        <div class="sub"><span id="lev">5</span>× leverage → ₹<span id="bp" class="num">—</span> buying power</div>
+      </div>
+      <div class="card stat">
+        <div class="label">Today's P&amp;L
+          <span class="info" data-tip="Money made or lost TODAY, after all fees and taxes. Green/+ = up. Red/− = down.">i</span>
+        </div>
+        <div class="val num" id="todaynet">—</div>
+        <div class="sub" id="tradecount">—</div>
+      </div>
+      <div class="card stat">
+        <div class="label">All-time P&amp;L
+          <span class="info" data-tip="Total money made or lost since the very beginning, after every fee. The real scoreboard.">i</span>
+        </div>
+        <div class="val num" id="totalnet">—</div>
+        <div class="sub">net, after all fees &amp; taxes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="sec">
+    <div class="sec-head"><h2>Controls</h2><span class="desc">Start, stop, and size the engine</span></div>
+    <div class="card">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <button id="run" class="btn btn-start btn-xl" onclick="toggleRun()">Start engine</button>
+        <span class="sub" id="runHint" style="max-width:340px;color:var(--mut)">Press Start to let the engine watch the market and trade for you. Stop is a safe kill-switch — press it any time.</span>
+        <div class="spacer"></div>
+        <div>
+          <div class="label" style="margin-bottom:6px;font-size:11.5px;color:var(--mut);font-weight:600">Capital
+            <span class="info" data-tip="How much money the engine can use. In Practice mode this is pretend money, so any amount is safe to try.">i</span>
+          </div>
+          <span>₹<input id="capin" type="number" value="1000" class="num"/></span>
+          <button class="btn btn-ghost" onclick="saveCapital()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRATEGY KNOBS -->
+  <div class="sec">
+    <div class="sec-head"><h2>Strategy settings</h2><span class="desc">Tune, then re-test on past data
+      <span class="info" data-tip="These change HOW the engine trades. Edit a value, click Save &amp; test, and watch the backtest result change. This is how you search for a profitable setup.">i</span></span>
+    </div>
+    <div class="card">
+      <div class="knob-grid">
+        <div class="knob"><label>Stocks to trade
+          <span class="info" data-tip="Which NSE stocks the engine watches. Type symbols separated by commas, e.g. IDEA, PNB, SBIN. '.NS' is added automatically.">i</span></label>
+          <input id="k_SYMBOLS" type="text" placeholder="IDEA, PNB, YESBANK"/></div>
+        <div class="knob"><label>Candle size
+          <span class="info" data-tip="How much time each price bar covers. Bigger candles (15m, 30m) = fewer, cleaner signals and lower fees. Smaller = more trades.">i</span></label>
+          <select id="k_INTERVAL">
+            <option value="1m">1 minute</option><option value="2m">2 minutes</option>
+            <option value="5m">5 minutes</option><option value="15m">15 minutes</option>
+            <option value="30m">30 minutes</option><option value="60m">60 minutes</option>
+          </select></div>
+        <div class="knob"><label>Opening range (min)
+          <span class="info" data-tip="How many minutes after 9:15 AM to watch before allowing a trade. The high/low of this window becomes the breakout level. Common: 15 or 30.">i</span></label>
+          <input id="k_OPENING_RANGE_MIN" type="number" min="5" max="120" step="5"/></div>
+        <div class="knob"><label>No new trades after
+          <span class="info" data-tip="Latest time of day the engine may OPEN a new trade. After this it only manages/exits — so it never enters with no time left to work.">i</span></label>
+          <input id="k_ENTRY_CUTOFF" type="time"/></div>
+        <div class="knob"><label>Reward : Risk
+          <span class="info" data-tip="How big the profit target is versus the safety stop. 1.5 = aim to win 1.5× what you'd lose. Higher = bigger wins, but they hit less often.">i</span></label>
+          <input id="k_RR" type="number" min="0.5" max="10" step="0.1"/></div>
+        <div class="knob"><label>VWAP trend filter
+          <span class="info" data-tip="Only go long when price is above the day's average price (VWAP) and short when below. On = trade with the trend — usually fewer but better trades.">i</span></label>
+          <select id="k_USE_VWAP_FILTER"><option value="1">On (recommended)</option><option value="0">Off</option></select></div>
+        <div class="knob"><label>Max trades / day
+          <span class="info" data-tip="Hard cap on how many trades the engine can take in one day. Lower = fewer fees. A safety brake.">i</span></label>
+          <input id="k_MAX_TRADES_PER_DAY" type="number" min="1" max="20" step="1"/></div>
+        <div class="knob"><label>Daily max-loss %
+          <span class="info" data-tip="If the day's losses reach this percent of your capital, the engine halts for the day. Your automatic safety brake.">i</span></label>
+          <input id="k_MAX_DAILY_LOSS_PCT" type="number" min="0.5" max="50" step="0.5"/></div>
+        <div class="knob"><label>Product
+          <span class="info" data-tip="MIS = intraday (auto square-off, leverage). CNC = delivery (equity, no leverage). NRML = F&O carry-forward.">i</span></label>
+          <select id="k_PRODUCT"><option value="MIS">MIS (intraday)</option><option value="CNC">CNC (delivery)</option><option value="NRML">NRML (F&amp;O carry)</option></select></div>
+        <div class="knob"><label>Entry order type
+          <span class="info" data-tip="How the engine enters: MARKET fills immediately at the going price; LIMIT places a marketable limit nudged through by a small slippage buffer.">i</span></label>
+          <select id="k_ENTRY_ORDER_TYPE"><option value="MARKET">Market</option><option value="LIMIT">Limit</option></select></div>
+        <div class="knob"><label>Exit order type
+          <span class="info" data-tip="How the engine exits at stop / target / square-off. MARKET guarantees the exit; LIMIT may get a better price but risks not filling.">i</span></label>
+          <select id="k_EXIT_ORDER_TYPE"><option value="MARKET">Market</option><option value="LIMIT">Limit</option></select></div>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveConfig(true)">Save &amp; run 60-day test</button>
+        <button class="btn btn-ghost" onclick="saveConfig(false)">Save only</button>
+        <button class="btn btn-ghost" onclick="loadConfig()">Reset fields</button>
+        <span class="sub" id="cfgMsg" style="color:var(--mut)"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DECISION HELPER: readiness + backtest -->
+  <div class="sec">
+    <div class="sec-head"><h2>Readiness &amp; backtest</h2><span class="desc">Should you risk real money yet?</span></div>
+    <div class="grid" style="grid-template-columns:1.2fr 1fr">
+      <div class="card">
+        <div class="label" style="margin-bottom:8px;font-size:11.5px;color:var(--mut);font-weight:600;letter-spacing:.2px">Readiness checklist
+          <span class="info" data-tip="Clear all of these BEFORE switching to Real Money. They protect you from losing real cash on an unproven strategy.">i</span>
+        </div>
+        <div id="checklist"></div>
+        <div id="verdict" class="verdict wait">Checking…</div>
+      </div>
+      <div class="card">
+        <div class="label" style="margin-bottom:12px;font-size:11.5px;color:var(--mut);font-weight:600;letter-spacing:.2px">Backtest the strategy
+          <span class="info" data-tip="A backtest replays ~60 days of real past prices and shows what WOULD have happened — with no real money. The best way to judge a strategy before risking a rupee.">i</span>
+        </div>
+        <button class="btn btn-ghost" onclick="runBacktest()">Run 60-day test</button>
+        <div id="btresult" style="margin-top:14px"><span class="sub" style="color:var(--mut)">Click to see whether this strategy made or lost money in the past.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN POSITIONS -->
+  <div class="sec">
+    <div class="sec-head"><h2>Open positions</h2><span class="desc">Live trades not yet closed
+      <span class="info" data-tip="Trades the engine has entered but not yet exited. 'Stop' is where it sells to cut a loss; 'Target' is where it sells to take a profit.">i</span></span>
+    </div>
+    <div class="tablecard">
+      <table><thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>Stop</th><th>Target</th></tr></thead>
+        <tbody id="open"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TRADES -->
+  <div class="sec">
+    <div class="sec-head"><h2>Trade history</h2><span class="desc">Most recent first</span></div>
+    <div class="tablecard">
+      <table><thead><tr><th>Time</th><th>Mode</th><th>Symbol</th><th>Side</th><th>Qty</th><th>In</th><th>Out</th><th>Net ₹</th><th>Status</th></tr></thead>
+        <tbody id="trades"></tbody></table>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="sec">
+    <div class="sec-head"><h2>Activity log</h2><span class="desc">What the engine is doing, live</span></div>
+    <div class="tablecard"><div class="log" id="log"></div></div>
+  </div>
+
+  <!-- GROWW ACCOUNT: funds + margin -->
+  <div class="sec">
+    <div class="sec-head"><h2>Groww account</h2><span class="desc">Live funds &amp; margin from your Groww account
+      <span class="info" data-tip="Pulled straight from your Groww account via get_available_margin_details — independent of paper/live mode. Needs an API key.">i</span></span>
+      <div class="spacer"></div><button class="btn btn-ghost" onclick="loadAccount()">Refresh</button>
+    </div>
+    <div class="grid" id="marginGrid"><div class="card stat"><div class="sub" id="marginMsg" style="color:var(--mut)">Add an API key to view funds.</div></div></div>
+  </div>
+
+  <!-- POSITIONS + HOLDINGS -->
+  <div class="sec">
+    <div class="sec-head"><h2>Positions &amp; holdings</h2><span class="desc">Open positions and demat holdings on Groww</span>
+      <div class="spacer"></div><button class="btn btn-ghost" onclick="loadPositions()">Refresh</button>
+    </div>
+    <div class="tablecard" style="margin-bottom:14px">
+      <table><thead><tr><th>Symbol</th><th>Segment</th><th>Product</th><th>Qty</th><th>Net price</th><th>Realised P&amp;L</th></tr></thead>
+        <tbody id="positions"></tbody></table>
+    </div>
+    <div class="tablecard">
+      <table><thead><tr><th>Symbol</th><th>ISIN</th><th>Qty</th><th>Avg price</th><th>Free</th></tr></thead>
+        <tbody id="holdings"></tbody></table>
+    </div>
+  </div>
+
+  <!-- LIVE ORDER BOOK (Groww) -->
+  <div class="sec">
+    <div class="sec-head"><h2>Live order book</h2><span class="desc">Orders on Groww — cancel pending ones here
+      <span class="info" data-tip="The real Groww order list (get_order_list). Pending/open orders show a Cancel button.">i</span></span>
+      <div class="spacer"></div><button class="btn btn-ghost" onclick="loadOrders()">Refresh</button>
+    </div>
+    <div class="tablecard">
+      <table><thead><tr><th>Order ID</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Type</th><th>Price</th><th>Status</th><th></th></tr></thead>
+        <tbody id="orders"></tbody></table>
+    </div>
+  </div>
+
+  <!-- OPTION CHAIN (F&O) -->
+  <div class="sec">
+    <div class="sec-head"><h2>Option chain</h2><span class="desc">F&amp;O option chain with LTP, OI &amp; Greeks
+      <span class="info" data-tip="Live option chain from Groww (get_option_chain). Pick an underlying and expiry, then Load.">i</span></span>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
+        <div class="knob" style="width:170px"><label>Underlying</label><select id="oc_underlying"></select></div>
+        <div class="knob" style="width:200px"><label>Expiry</label><select id="oc_expiry"></select></div>
+        <button class="btn btn-ghost" onclick="loadExpiries()">Load expiries</button>
+        <button class="btn btn-primary" onclick="loadOptionChain()">Load chain</button>
+        <span class="sub" id="ocMsg" style="color:var(--mut)"></span>
+      </div>
+      <div class="tablecard" style="overflow:auto;max-height:460px">
+        <table><thead><tr>
+          <th>Call OI</th><th>Call LTP</th><th>Δ</th><th>Strike</th><th>Put LTP</th><th>Put OI</th><th>Δ</th>
+        </tr></thead><tbody id="optionchain"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY -->
+  <div class="sec">
+    <details>
+      <summary>Glossary — terms explained simply</summary>
+      <div class="gloss">
+        <div><b>Practice mode</b> <span>— pretend money. Nothing real happens. Always start here.</span></div>
+        <div><b>Real Money mode</b> <span>— real orders with real rupees through Groww. Only after the checklist is green.</span></div>
+        <div><b>Engine</b> <span>— the automatic program that watches prices and trades for you.</span></div>
+        <div><b>Net P&amp;L</b> <span>— money left AFTER every fee, tax and charge. The honest number.</span></div>
+        <div><b>Backtest</b> <span>— a rehearsal on ~60 days of real past prices, with no money at risk.</span></div>
+        <div><b>ORB strategy</b> <span>— "Opening Range Breakout": wait for the first part of the day, then trade the breakout.</span></div>
+        <div><b>Leverage / MIS</b> <span>— borrowing extra buying power for one day. Bigger wins, but bigger losses too.</span></div>
+        <div><b>Long / Short</b> <span>— Long bets the price goes up; Short bets it goes down.</span></div>
+        <div><b>Stop</b> <span>— an automatic "sell to stop the loss" price that caps the downside.</span></div>
+        <div><b>Target</b> <span>— an automatic "sell to bank the win" price that takes the profit.</span></div>
+        <div><b>Daily max-loss</b> <span>— if losses hit this limit, the engine halts for the day. A safety brake.</span></div>
+        <div><b>Test connection</b> <span>— checks the link to live prices / Groww WITHOUT placing any order.</span></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="foot">
+    <b>Guardrails always on:</b> daily max-loss halt · max trades per day · forced square-off · Stop kill-switch.<br/>
+    Built as a learning tool. Practice first. Never risk money you can't afford to lose.
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = n => (n>=0?'+':'−') + '₹' + Math.abs(Number(n)).toFixed(2);
+const inr = n => Number(n).toLocaleString('en-IN');
+let MODE='paper', RUNNING=false, C_LEV=5;
+// remembered facts for the decision helper (persist across refreshes)
+const mem = {
+  get bt(){ try{return JSON.parse(localStorage.getItem('bt')||'null')}catch(e){return null} },
+  set bt(v){ localStorage.setItem('bt', JSON.stringify(v)) },
+  get conn(){ return localStorage.getItem('conn')==='1' },
+  set conn(v){ localStorage.setItem('conn', v?'1':'0') },
+};
+
+async function api(path, body){
+  const opt = body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {};
+  const r = await fetch(path, opt); return r.json();
+}
+
+async function setMode(m){
+  if(m==='live' && !confirm("Real Money mode places real orders with real rupees.\n\nOnly continue if your readiness checklist is all green and you accept the risk.\n\nSwitch to Real Money?")) return;
+  const res = await api('/api/mode', {mode:m});
+  if(!res.ok){ alert("Can't switch: " + res.error); return; }
+  refresh();
+}
+async function toggleRun(){
+  const res = await api(RUNNING ? '/api/stop' : '/api/start', {});
+  if(!res.ok){ alert('Could not start: ' + res.error); }
+  refresh();
+}
+async function saveCapital(){
+  const v = parseFloat($('capin').value);
+  if(!(v>0)){ alert('Please enter an amount greater than 0.'); return; }
+  await api('/api/capital', {capital:v});
+  refresh();
+}
+async function testConn(){
+  const el = $('testresult'), btn = $('testbtn');
+  el.style.color = 'var(--mut)'; el.textContent = 'Testing the '+(MODE==='live'?'Real Money':'Practice')+' connection…';
+  btn.disabled = true;
+  try{
+    const r = await api('/api/test_connection', {});
+    el.style.color = r.ok ? 'var(--pos)' : 'var(--neg)';
+    el.textContent = (r.ok ? '✓ Connection OK — ' : '✕ Connection problem — ') + r.detail;
+    mem.conn = !!r.ok;
+  }catch(e){ el.style.color='var(--neg)'; el.textContent='✕ Request failed: '+e; mem.conn=false; }
+  btn.disabled = false; renderHelper();
+}
+async function runBacktest(){
+  $('btresult').innerHTML = '<span class="sub" style="color:var(--mut)">Replaying ~60 days of real prices…</span>';
+  const r = await api('/api/backtest', {});
+  if(!r.ok || !r.trades){ $('btresult').innerHTML='<span class="sub" style="color:var(--mut)">No trades were generated in the test window.</span>'; return; }
+  mem.bt = {net:r.net, net_pct:r.net_pct, win_rate:r.win_rate, trades:r.trades, capital:r.capital, ts:Date.now()};
+  const cls = r.net>=0?'pos':'neg';
+  $('btresult').innerHTML =
+    `<div class="sub" style="margin-bottom:12px;color:var(--mut)">Tested with <b style="color:var(--fg)">₹${inr(r.capital)}</b> capital · ${C_LEV}× leverage. Change the amount above and re-run to compare.</div>
+     <div class="bt-grid">
+       <div><div class="k">Trades</div><div class="v">${r.trades}</div></div>
+       <div><div class="k">Win rate</div><div class="v">${r.win_rate}%</div></div>
+       <div><div class="k">Gross</div><div class="v">${money(r.gross)}</div></div>
+       <div><div class="k">Fees</div><div class="v neg">−₹${Math.abs(r.cost).toFixed(2)}</div></div>
+       <div><div class="k">Net P&amp;L</div><div class="v ${cls}">${money(r.net)}</div></div>
+     </div>
+     <div class="verdict ${r.net>=0?'go':'wait'}" style="margin-top:14px">
+       ${r.net>=0
+         ? `✓ In the test this strategy MADE money (${money(r.net)}, ${r.net_pct}%). Good sign — but still practice before risking real cash.`
+         : `✕ In the test this strategy LOST money (${money(r.net)}, ${r.net_pct}%). Do not use Real Money with these settings.`}
+     </div>`;
+  renderHelper();
+}
+
+/* ---------- strategy knobs ---------- */
+async function loadConfig(){
+  const c = await api('/api/config');
+  $('k_SYMBOLS').value = (c.SYMBOLS||[]).join(', ');
+  $('k_INTERVAL').value = c.INTERVAL;
+  $('k_OPENING_RANGE_MIN').value = c.OPENING_RANGE_MIN;
+  $('k_ENTRY_CUTOFF').value = c.ENTRY_CUTOFF;
+  $('k_RR').value = c.RR;
+  $('k_USE_VWAP_FILTER').value = c.USE_VWAP_FILTER ? '1' : '0';
+  $('k_MAX_TRADES_PER_DAY').value = c.MAX_TRADES_PER_DAY;
+  $('k_MAX_DAILY_LOSS_PCT').value = c.MAX_DAILY_LOSS_PCT;
+  $('k_PRODUCT').value = c.PRODUCT;
+  $('k_ENTRY_ORDER_TYPE').value = c.ENTRY_ORDER_TYPE;
+  $('k_EXIT_ORDER_TYPE').value = c.EXIT_ORDER_TYPE;
+  const m=$('cfgMsg'); if(m) m.textContent='';
+}
+async function saveConfig(thenTest){
+  const m=$('cfgMsg'); m.style.color='var(--mut)'; m.textContent='Saving…';
+  const body = {
+    SYMBOLS: $('k_SYMBOLS').value,
+    INTERVAL: $('k_INTERVAL').value,
+    OPENING_RANGE_MIN: $('k_OPENING_RANGE_MIN').value,
+    ENTRY_CUTOFF: $('k_ENTRY_CUTOFF').value,
+    RR: $('k_RR').value,
+    USE_VWAP_FILTER: $('k_USE_VWAP_FILTER').value==='1',
+    MAX_TRADES_PER_DAY: $('k_MAX_TRADES_PER_DAY').value,
+    MAX_DAILY_LOSS_PCT: $('k_MAX_DAILY_LOSS_PCT').value,
+    PRODUCT: $('k_PRODUCT').value,
+    ENTRY_ORDER_TYPE: $('k_ENTRY_ORDER_TYPE').value,
+    EXIT_ORDER_TYPE: $('k_EXIT_ORDER_TYPE').value,
+  };
+  const r = await api('/api/config', body);
+  if(!r.ok){ m.style.color='var(--neg)'; m.textContent='✕ '+r.error; return; }
+  m.style.color='var(--pos)'; m.textContent='✓ Saved. '+(thenTest?'Running test…':'Applied to engine + backtest.');
+  await loadConfig(); refresh();
+  if(thenTest) runBacktest();
+}
+
+/* ---------- guidance + readiness ---------- */
+function renderHelper(){
+  // smart "what to do now" banner
+  const g=$('guide'), btProfit = mem.bt && mem.bt.net>=0;
+  if(MODE==='live'){
+    g.className='guide live';
+    $('guideTitle').textContent='Real Money mode';
+    $('guideBody').textContent='Every trade now uses real rupees through Groww. The safety brakes (daily max-loss, trade cap, forced exit) stay on, but you can lose real money.';
+    $('guideNext').textContent = RUNNING ? '● Engine is LIVE and trading. Press Stop to halt instantly.' : '→ Run “Test connection”, then press Start only when you are sure.';
+  } else {
+    g.className='guide paper';
+    $('guideTitle').textContent='Practice mode — 100% safe';
+    $('guideBody').textContent='This is pretend money. Nothing real happens, so you can press anything and learn how the engine behaves with zero risk.';
+    $('guideNext').textContent = RUNNING
+      ? '● Engine is practicing. Watch “Today’s P&L” — green means it is winning.'
+      : (mem.bt ? '→ Press “Start engine” to watch it practice.'
+                : '→ Step 1: run a 60-day test in Readiness & backtest below.');
+  }
+  // readiness checklist
+  const items = [
+    {ok: !!mem.bt, t:'Ran a backtest', s:'Tested the strategy on past data at least once.'},
+    {ok: btProfit, t:'Backtest was profitable', s: mem.bt ? (btProfit?`Made ${money(mem.bt.net)} in the test.`:`Lost money in the test — strategy not proven.`) : 'Run a backtest first.'},
+    {ok: !!localStorage.getItem('paperRan'), t:'Practiced in Practice mode', s:'Started the engine in Practice at least once.'},
+    {ok: mem.conn, t:'Connection test passed', s:'Verified the live data / Groww link works.'},
+  ];
+  $('checklist').innerHTML = items.map(i=>
+    `<div class="check-row"><div class="check-ico ${i.ok?'ok':'no'}">${i.ok?'✓':'○'}</div>
+       <div class="check-txt">${i.t}<small>${i.s}</small></div></div>`).join('');
+  const allGreen = items.every(i=>i.ok);
+  const v=$('verdict');
+  if(allGreen){ v.className='verdict go'; v.textContent='✓ All checks passed. You may consider Real Money — start tiny and stay at the screen.'; }
+  else { v.className='verdict wait'; v.textContent='Not ready for Real Money yet. Finish every check above first — this keeps your real cash safe.'; }
+}
+
+async function refresh(){
+  const s = await api('/api/status');
+  MODE = s.mode; RUNNING = s.running; C_LEV = s.leverage;
+  if(MODE==='paper' && RUNNING) localStorage.setItem('paperRan','1');
+  // switch
+  document.querySelectorAll('#switch button').forEach(b=>b.classList.remove('active'));
+  $('switch').querySelector('.'+MODE).classList.add('active');
+  // cards
+  $('dot').className = 'dot ' + (RUNNING?'on':'off');
+  $('estate').textContent = RUNNING ? 'Running' : 'Stopped';
+  $('estate').className = RUNNING?'pos':'neu';
+  $('statusmsg').textContent = s.status_msg||'';
+  $('capital').textContent = inr(s.capital);
+  $('lev').textContent = s.leverage;
+  $('bp').textContent = inr(Math.round(s.capital*s.leverage));
+  $('todaynet').textContent = money(s.today_net);
+  $('todaynet').className = 'val num ' + (s.today_net>0?'pos':s.today_net<0?'neg':'neu');
+  $('totalnet').textContent = money(s.total_net);
+  $('totalnet').className = 'val num ' + (s.total_net>0?'pos':s.total_net<0?'neg':'neu');
+  $('tradecount').textContent = `${s.today_trades} of ${s.max_trades} trades today · auto-halt at −${s.max_daily_loss_pct}%`;
+  $('clock').textContent = 'IST '+s.server_time_ist;
+  // groww connection chip
+  const gw = $('gwstatus');
+  if(!s.groww_configured){ gw.textContent='API: no key'; gw.style.background='var(--neg-soft)'; gw.style.color='#ff8a96'; }
+  else if(s.feed_running){ gw.textContent='API: live feed'; gw.style.background='var(--pos-soft)'; gw.style.color='#5ed882'; }
+  else { gw.textContent='API: connected'; gw.style.background='var(--acc-soft)'; gw.style.color='#9bbcff'; }
+  // run button + hint
+  $('run').textContent = RUNNING ? 'Stop engine' : 'Start engine';
+  $('run').className = 'btn btn-xl ' + (RUNNING?'btn-stop':'btn-start');
+  $('runHint').textContent = RUNNING
+    ? 'The engine is awake and watching the market. Press Stop to halt it instantly — your safe kill-switch.'
+    : 'Press Start to let the engine watch the market and trade for you. You can Stop any time.';
+  // open positions
+  const op = s.open_trades||[];
+  $('open').innerHTML = op.length ? op.map(t=>
+    `<tr><td><b>${t.symbol}</b></td><td><span class="pill ${t.side}">${t.side==='LONG'?'▲ LONG':'▼ SHORT'}</span></td>
+     <td>${t.qty}</td><td>₹${t.entry}</td><td>₹${t.stop}</td><td>₹${t.target}</td></tr>`).join('')
+    : '<tr><td colspan="6"><div class="empty">No open positions. The engine opens one when it spots a setup.</div></td></tr>';
+  // trades
+  const tr = await api('/api/trades');
+  $('trades').innerHTML = tr.length ? tr.map(t=>{
+    const net = t.net==null?'—':money(t.net);
+    const cls = t.net==null?'neu':(t.net>=0?'pos':'neg');
+    return `<tr><td>${(t.ts||'').slice(5,16)}</td><td><span class="pill ${(t.mode||'').toUpperCase()}">${(t.mode||'').toUpperCase()}</span></td>
+      <td><b>${t.symbol}</b></td><td><span class="pill ${t.side}">${t.side}</span></td>
+      <td>${t.qty}</td><td>${t.entry??'—'}</td><td>${t.exit??'—'}</td>
+      <td class="${cls}"><b>${net}</b></td><td><span class="pill ${t.status}">${t.status}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="9"><div class="empty">No trades yet. They appear here once the engine acts.</div></td></tr>';
+  // log
+  const lg = await api('/api/logs');
+  $('log').innerHTML = lg.length ? lg.map(l=>`<div class="${l.level}">[${(l.ts||'').slice(11)}] ${l.level} — ${l.msg}</div>`).join('')
+    : '<div class="empty">No activity yet.</div>';
+  renderHelper();
+}
+
+/* ---------- Groww account / portfolio ---------- */
+const fmt = n => (n==null||isNaN(n))?'—':Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+function moneyCell(n){ const v=Number(n)||0; return `<span class="${v>0?'pos':v<0?'neg':'neu'}">${money(v)}</span>`; }
+
+async function loadAccount(){
+  const r = await api('/api/margin');
+  const grid = $('marginGrid');
+  if(!r.ok){ grid.innerHTML = `<div class="card stat"><div class="sub" style="color:var(--mut)">${r.error||'Unavailable'}</div></div>`; return; }
+  const d = r.data||{}, eq = d.equity_margin_details||{};
+  const cards = [
+    ['Clear cash', d.clear_cash], ['Margin used', d.net_margin_used],
+    ['MIS available', eq.mis_balance_available], ['CNC available', eq.cnc_balance_available],
+    ['Collateral', d.collateral_available], ['Charges', d.brokerage_and_charges],
+  ];
+  grid.innerHTML = cards.map(([k,v])=>
+    `<div class="card stat"><div class="label">${k}</div><div class="val num">₹${fmt(v)}</div></div>`).join('');
+}
+
+async function loadPositions(){
+  const r = await api('/api/positions');
+  const tb = $('positions');
+  if(!r.ok){ tb.innerHTML=`<tr><td colspan="6"><div class="empty">${r.error||'Unavailable'}</div></td></tr>`; }
+  else {
+    const ps = (r.data&&(r.data.positions||r.data))||[];
+    tb.innerHTML = ps.length ? ps.map(p=>
+      `<tr><td><b>${p.trading_symbol||'—'}</b></td><td>${p.segment||'—'}</td><td>${p.product||'—'}</td>
+        <td>${fmt(p.quantity)}</td><td>₹${fmt(p.net_price)}</td><td>${moneyCell(p.realised_pnl)}</td></tr>`).join('')
+      : '<tr><td colspan="6"><div class="empty">No open positions on Groww.</div></td></tr>';
+  }
+  loadHoldings();
+}
+async function loadHoldings(){
+  const r = await api('/api/holdings'), tb = $('holdings');
+  if(!r.ok){ tb.innerHTML=`<tr><td colspan="5"><div class="empty">${r.error||'Unavailable'}</div></td></tr>`; return; }
+  const hs = (r.data&&(r.data.holdings||r.data))||[];
+  tb.innerHTML = hs.length ? hs.map(h=>
+    `<tr><td><b>${h.trading_symbol||'—'}</b></td><td>${h.isin||'—'}</td><td>${fmt(h.quantity)}</td>
+      <td>₹${fmt(h.average_price)}</td><td>${fmt(h.demat_free_quantity)}</td></tr>`).join('')
+    : '<tr><td colspan="5"><div class="empty">No demat holdings.</div></td></tr>';
+}
+
+async function loadOrders(){
+  const r = await api('/api/orders'), tb = $('orders');
+  if(!r.ok){ tb.innerHTML=`<tr><td colspan="8"><div class="empty">${r.error||'Unavailable'}</div></td></tr>`; return; }
+  const os = (r.data&&(r.data.order_list||r.data.orders||r.data))||[];
+  if(!os.length){ tb.innerHTML='<tr><td colspan="8"><div class="empty">No orders on Groww today.</div></td></tr>'; return; }
+  tb.innerHTML = os.map(o=>{
+    const st=(o.order_status||o.status||'').toUpperCase();
+    const oid=o.groww_order_id||o.order_id||'', seg=o.segment||'CASH';
+    const pending=['NEW','OPEN','ACKED','APPROVED','TRIGGER_PENDING'].includes(st);
+    const cancel = pending ? `<button class="btn btn-ghost" style="padding:5px 10px;font-size:12px" onclick="cancelOrder('${oid}','${seg}')">Cancel</button>` : '';
+    return `<tr><td class="mono" style="font-size:11px">${oid}</td><td><b>${o.trading_symbol||'—'}</b></td>
+      <td><span class="pill ${o.transaction_type==='SELL'?'SHORT':'LONG'}">${o.transaction_type||'—'}</span></td>
+      <td>${fmt(o.quantity)}</td><td>${o.order_type||'—'}</td><td>₹${fmt(o.price)}</td>
+      <td><span class="pill ${pending?'OPEN':'CLOSED'}">${st||'—'}</span></td><td>${cancel}</td></tr>`;
+  }).join('');
+}
+async function cancelOrder(oid, seg){
+  if(!confirm('Cancel order '+oid+'?')) return;
+  const r = await api('/api/order/cancel', {groww_order_id:oid, segment:seg});
+  if(!r.ok) alert('Cancel failed: '+(r.error||'unknown'));
+  loadOrders();
+}
+
+/* ---------- option chain ---------- */
+async function initUnderlyings(){
+  const r = await api('/api/fno/underlyings');
+  $('oc_underlying').innerHTML = (r.underlyings||[]).map(u=>`<option>${u}</option>`).join('');
+}
+async function loadExpiries(){
+  const u = $('oc_underlying').value; $('ocMsg').textContent='Loading expiries…';
+  const r = await api('/api/fno/expiries?underlying='+encodeURIComponent(u));
+  if(!r.ok){ $('ocMsg').textContent=r.error||'Unavailable'; return; }
+  const exps = (r.data&&(r.data.expiries||r.data.expiry_dates||r.data))||[];
+  const list = Array.isArray(exps)?exps:Object.values(exps).flat();
+  $('oc_expiry').innerHTML = list.map(e=>`<option>${(e&&e.expiry)||e}</option>`).join('');
+  $('ocMsg').textContent = list.length? '' : 'No expiries returned.';
+}
+async function loadOptionChain(){
+  const u=$('oc_underlying').value, exp=$('oc_expiry').value;
+  if(!exp){ $('ocMsg').textContent='Pick an expiry first.'; return; }
+  $('ocMsg').textContent='Loading chain…';
+  const r = await api(`/api/fno/option_chain?underlying=${encodeURIComponent(u)}&expiry=${encodeURIComponent(exp)}`);
+  if(!r.ok){ $('ocMsg').textContent=r.error||'Unavailable'; $('optionchain').innerHTML=''; return; }
+  const d=r.data||{}; $('ocMsg').textContent = d.underlying_ltp? `Spot ₹${fmt(d.underlying_ltp)}` : '';
+  let rows = d.strikes || d.option_chain || d.chain || [];
+  if(!Array.isArray(rows)) rows = Object.entries(rows).map(([k,v])=>Object.assign({strike:k},v));
+  const g = o => (o&&(o.delta!=null?o.delta:(o.greeks&&o.greeks.delta)));
+  $('optionchain').innerHTML = rows.length ? rows.map(s=>{
+    const ce=s.ce||s.CE||s.call||{}, pe=s.pe||s.PE||s.put||{};
+    return `<tr><td>${fmt(ce.open_interest??ce.oi)}</td><td class="pos">₹${fmt(ce.ltp)}</td><td>${fmt(g(ce))}</td>
+      <td><b>${fmt(s.strike??s.strike_price)}</b></td>
+      <td class="neg">₹${fmt(pe.ltp)}</td><td>${fmt(pe.open_interest??pe.oi)}</td><td>${fmt(g(pe))}</td></tr>`;
+  }).join('') : '<tr><td colspan="7"><div class="empty">No strikes returned.</div></td></tr>';
+}
+
+$('capin').value = 1000;
+loadConfig();
+initUnderlyings();
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
